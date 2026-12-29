@@ -32,6 +32,15 @@ https://github.com/user-attachments/assets/ce0cbb5c-39ba-45b3-9dc9-81da56bf9dcf
 - **Per-app volume**: *App volumes...* under *Settings → Sound and shortcuts* (or a shortcut) opens a small mixer by the clock with the master volume and every app that has sound, each with a slider and a mute button; the Now Playing strip gets a speaker button and mouse-wheel volume for the app that is playing. See [App volumes](#app-volumes).
 - **Now playing (optional)**: cover art, title and media buttons for whatever Windows is playing, next to the battery levels, anywhere along the taskbar, on any monitor's taskbar, or floating on the desktop where you drag it. See [Now playing](#now-playing).
 
+## Fork Changes
+
+This fork of [krisgfx9/Wireless-Device-Battery-Monitor](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor) remains licensed under the **GPL-3.0** (see [LICENSE](LICENSE)).
+
+- **Icon style:** `IconGlowStyle` under **Settings → Look** selects `0` = v1.1.5 Default or `1` = v1.1.0 Classic Halo (DWORD at `HKCU\Software\WirelessBattery`).
+- **Live switching:** `kui::WindowsIcons` clears the `g_icons` cache when the icon style changes.
+- **Updates:** the upstream daily auto-update check is disabled by default.
+- **CI:** `windows-latest` builds `BatteryHub.exe` for `my-build` pushes and manual runs, uploading it as a GitHub Actions artifact.
+
 ## Display
 
 **On the taskbar (default):** `🎧 30%  🖱 93%` next to the notification area, drawn with the Windows icon font.
