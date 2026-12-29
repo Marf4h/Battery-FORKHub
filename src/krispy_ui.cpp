@@ -752,7 +752,11 @@ bool SymbolMask(wchar_t glyph, int s, float grow, std::vector<unsigned char>& ou
 }
 }  // namespace
 
-void WindowsIcons(bool on) { g_windowsIcons = on; }
+void WindowsIcons(bool on) {
+    if (g_windowsIcons == on) return;
+    g_windowsIcons = on;
+    g_icons.clear();
+}
 
 void Canvas::Icon(const char* name, float x, float y, float size, Col c, float stroke) {
     const Symbol* symbol = SymbolOf(name);
