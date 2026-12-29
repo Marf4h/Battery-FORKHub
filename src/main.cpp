@@ -303,6 +303,7 @@ const wchar_t* g_menuShots = nullptr;  // test builds: save the menus as picture
 float g_menuShotScale = 1;
 #endif
 int g_style = 0;  // kui::Style: Classic, Pixel or Christmas
+int g_iconGlowStyle = 0;  // 0: version 1.1.5 default; 1: version 1.1.0 Classic Halo
 bool g_windowsIcons = true;  // Classic: devices as Windows' own symbols (the default), not our drawings
 bool g_alertIconAdded = false;  // short-lived tray icon for widget-mode notifications
 bool g_placeholder = false;
@@ -668,6 +669,15 @@ bool LoadShowPercentSign() { return LoadBoolSetting(L"ShowPercentSign", true); }
 void SaveShowPercentSign(bool on) { SaveBoolSetting(L"ShowPercentSign", on); }
 bool LoadShowLevelBar() { return LoadBoolSetting(L"ShowLevelBar", false); }
 void SaveShowLevelBar(bool on) { SaveBoolSetting(L"ShowLevelBar", on); }
+int LoadIconGlowStyle() {
+    DWORD v = 0, sz = sizeof(v);
+    RegGetValueW(HKEY_CURRENT_USER, kSettingsKey, L"IconGlowStyle", RRF_RT_REG_DWORD, nullptr, &v, &sz);
+    return v == 1 ? 1 : 0;
+}
+void SaveIconGlowStyle(int style) {
+    DWORD v = style == 1 ? 1 : 0;
+    RegSetKeyValueW(HKEY_CURRENT_USER, kSettingsKey, L"IconGlowStyle", REG_DWORD, &v, sizeof(v));
+}
 bool LoadConnectionIcons() { return LoadBoolSetting(L"ConnectionIcons", false); }
 void SaveConnectionIcons(bool on) { SaveBoolSetting(L"ConnectionIcons", on); }
 widget::VerticalPlace LoadVerticalPlace() {
@@ -2249,6 +2259,12 @@ void SetShowLevelBar(bool on) {
     widget::SetShowLevelBar(on);
 }
 
+void SetIconGlowStyle(int style) {
+    g_iconGlowStyle = style == 1 ? 1 : 0;
+    SaveIconGlowStyle(g_iconGlowStyle);
+    widget::SetIconGlowStyle(g_iconGlowStyle);
+}
+
 void SetMakeRoom(bool on) {
     g_makeRoom = on;
     SaveMakeRoom(on);
@@ -3155,7 +3171,13 @@ settings_window::Content LookPage() {
     size.kind = Row::Segments, size.label = T(L"Size on the taskbar"), size.enabled = strip && g_style == kui::kClassic;
     size.options = { { T(L"Normal"), !g_smallStrip, [] { SetSmallStrip(false); } }, { T(L"Small"), g_smallStrip, [] { SetSmallStrip(true); } } };
     size.note = T(L"Small: as in version 1.1.4");
-    c.left = { std::move(mode), { T(L"Style"), { style, icons, size }, L"" },
+    Row glow;
+    glow.kind = Row::Segments;
+    glow.label = T(L"Icon glow");
+    glow.enabled = strip && g_style == kui::kClassic;
+    glow.options = { { T(L"v1.1.5 Default"), g_iconGlowStyle == 0, [] { SetIconGlowStyle(0); } },
+                     { T(L"v1.1.0 Classic Halo"), g_iconGlowStyle == 1, [] { SetIconGlowStyle(1); } } };
+    c.left = { std::move(mode), { T(L"Style"), { style, icons, size, glow }, L"" },
                { T(L"Colours"), { Noted(SwitchRow(L"", g_brandColors, [] { SetBrandColors(!g_brandColors); }), T(L"Brand colors (Razer green, Logitech blue, ...)")),
                                   Noted(SwitchRow(L"", g_widgetBackground, [] { SetWidgetBackground(!g_widgetBackground); }, strip), T(L"Background behind taskbar text (for transparent taskbars)")) }, L"" } };
     c.right = {
@@ -4521,6 +4543,8 @@ int WINAPI wWinMain(HINSTANCE inst, HINSTANCE, PWSTR cmdLine, int) {
     g_showPercentSign = LoadShowPercentSign();
     widget::SetShowPercentSign(g_showPercentSign);
     g_showLevelBar = LoadShowLevelBar();
+    g_iconGlowStyle = LoadIconGlowStyle();
+    widget::SetIconGlowStyle(g_iconGlowStyle);
     g_smallStrip = LoadBoolSetting(L"SmallTaskbarIcons", false);
     widget::SetSmall(g_smallStrip);
     g_splitEarbuds = LoadBoolSetting(L"SplitEarbuds", true);

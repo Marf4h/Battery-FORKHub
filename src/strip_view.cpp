@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstring>
 #include <map>
+#include <vector>
 
 #include "brands.h"
 #include "i18n.h"
@@ -134,6 +135,80 @@ void Draw(Canvas& cv, const WidgetItem& it, const char* name, float x, float y, 
     for (const char* d : kScufIcon) cv.Path(d, at, c, stroke > 2 ? stroke - 2 : 0);
 }
 
+struct Mask {
+    int w = 0, h = 0, x = 0, y = 0;
+    std::vector<BYTE> a;
+};
+
+Mask GlowMask(Canvas& cv, const WidgetItem& it, const char* name, float size) {
+    const int s = std::max(1, cv.P(size));
+    Canvas src(s, s, cv.k);
+    if (!src.px) return {};
+    src.Clear(0);
+    Draw(src, it, name, 0, 0, size, 0xFFFFFFFFu);
+
+    int left = s, top = s, right = -1, bottom = -1;
+    for (int y = 0; y < s; ++y)
+        for (int x = 0; x < s; ++x)
+            if (src.px[(size_t)y * s + x] >> 24) {
+                left = std::min(left, x);
+                top = std::min(top, y);
+                right = std::max(right, x);
+                bottom = std::max(bottom, y);
+            }
+    if (right < left || bottom < top) return {};
+
+    Mask m;
+    m.x = left, m.y = top, m.w = right - left + 1, m.h = bottom - top + 1;
+    m.a.resize((size_t)m.w * m.h);
+    for (int y = 0; y < m.h; ++y)
+        for (int x = 0; x < m.w; ++x) m.a[(size_t)y * m.w + x] = (BYTE)(src.px[(size_t)(top + y) * s + left + x] >> 24);
+    return m;
+}
+
+Mask Halo(const Mask& m, int r) {
+    Mask g;
+    g.w = m.w + 2 * r;
+    g.h = m.h + 2 * r;
+    std::vector<int> a((size_t)g.w * g.h, 0), tmp(a.size(), 0);
+    for (int y = 0; y < m.h; ++y)
+        for (int x = 0; x < m.w; ++x) a[(size_t)(y + r) * g.w + x + r] = m.a[(size_t)y * m.w + x];
+    const int n = 2 * r + 1;
+    for (int pass = 0; pass < 2; ++pass) {
+        for (int y = 0; y < g.h; ++y)
+            for (int x = 0; x < g.w; ++x) {
+                int s = 0;
+                for (int k = -r; k <= r; ++k)
+                    if (x + k >= 0 && x + k < g.w) s += a[(size_t)y * g.w + x + k];
+                tmp[(size_t)y * g.w + x] = s / n;
+            }
+        for (int y = 0; y < g.h; ++y)
+            for (int x = 0; x < g.w; ++x) {
+                int s = 0;
+                for (int k = -r; k <= r; ++k)
+                    if (y + k >= 0 && y + k < g.h) s += tmp[(size_t)(y + k) * g.w + x];
+                a[(size_t)y * g.w + x] = s / n;
+            }
+    }
+    g.a.resize(a.size());
+    for (size_t i = 0; i < a.size(); ++i) g.a[i] = (BYTE)std::min(255, a[i] * 3);
+    return g;
+}
+
+void HaloGlow(Canvas& cv, const WidgetItem& it, const char* name, float x, float y, float size, Col tint, const Look& look) {
+    const int r = std::max(1, (int)std::lround(3.0f * look.scale));
+    const Mask m = GlowMask(cv, it, name, size);
+    if (m.a.empty()) return;
+    const Mask g = Halo(m, r);
+    const int left = cv.P(x) + m.x - r, top = cv.P(y) + m.y - r;
+    for (int j = 0; j < g.h; ++j)
+        for (int i = 0; i < g.w; ++i)
+            if (const BYTE coverage = g.a[(size_t)j * g.w + i]) {
+                const Col alpha = (Col)coverage * (look.dark ? 140 : 60) / 255;
+                cv.Put(left + i, top + j, (alpha << 24) | (tint & 0xFFFFFFu));
+            }
+}
+
 void Glyph(Canvas& cv, const WidgetItem& it, float x, float y, float size, Col c, const Look& look, const Tok& t) {
     const int s = cv.P(size);
     std::vector<DWORD> own;
@@ -145,9 +220,12 @@ void Glyph(Canvas& cv, const WidgetItem& it, float x, float y, float size, Col c
     }
     const char* name = IconName(it);
     const Col tint = it.dim || Low(it) ? 0 : Own(it, look.dark);
-    if (it.glow || (it.accent != Accent::None && it.color < 0))
-        if (tint)
+    if ((it.glow || (it.accent != Accent::None && it.color < 0)) && tint) {
+        if (look.style == kui::kClassic && look.classicHalo)
+            HaloGlow(cv, it, name, x, y, size, tint, look);
+        else
             for (int r = 3; r > 0; --r) Draw(cv, it, name, x, y, size, kui::Fade(tint, 0.10f), 2.0f + r * 2.2f);
+    }
     if (it.charging && !it.full && look.animate) {  // off colour, filling with blue from below
         Draw(cv, it, name, x, y, size, t.off);
         const float part = std::floor(g_clock % kFillMs * 24.0f / kFillMs + 1) / 24;

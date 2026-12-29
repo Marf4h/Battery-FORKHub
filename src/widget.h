@@ -76,6 +76,8 @@ void SetBackground(bool on);
 void SetShowPercentSign(bool on);
 // Draw a thin level bar under numeric levels in the Icon style (kept across Create/Destroy).
 void SetShowLevelBar(bool on);
+// Use the version 1.1.0 blurred Classic icon glow (kept across Create/Destroy).
+void SetIconGlowStyle(int style);
 // Classic: icons and numbers in the size of version 1.1.4.
 void SetSmall(bool on);
 // How each device is drawn (kept across Create/Destroy):
