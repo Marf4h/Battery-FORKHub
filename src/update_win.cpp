@@ -31,7 +31,7 @@ struct Result {
 Operation operation = Operation::Idle;
 ReleaseInfo known;
 CheckSchedule schedule;
-bool automatic = true, manual = false, dialogOpen = false;
+bool automatic = false, manual = false, dialogOpen = false;
 ULONGLONG started = 0, appStarted = 0;
 std::string notified;  // the version the last notification was about
 std::thread worker;
@@ -233,7 +233,7 @@ void Initialize() {
     startupMessage = ReportFinishedUpdate(GetCommandLineW());
     CleanOldDownloads();
     started = appStarted = GetTickCount64();
-    DWORD enabled = 1, size = sizeof(enabled);
+    DWORD enabled = 0, size = sizeof(enabled);
     RegGetValueW(HKEY_CURRENT_USER, Settings, L"AutoCheckUpdates", RRF_RT_REG_DWORD, nullptr, &enabled, &size);
     automatic = enabled != 0;
     if (!appversion::official) return;
