@@ -2833,6 +2833,15 @@ void SetSmallStrip(bool on) {
     widget::SetSmall(on);
 }
 
+void ApplyIconGlowPreset(int style) {
+    const int v = style == 1 ? 1 : 0;
+    SetIconGlowStyle(v);
+    SetSmallStrip(v == 1);
+    g_splitEarbuds = v == 0;
+    SaveBoolSetting(L"SplitEarbuds", g_splitEarbuds);
+    UpdateWidget();
+}
+
 void SetWindowsIcons(bool on) {
     g_windowsIcons = on;
     SaveBoolSetting(L"WindowsDeviceIcons", on);
@@ -3175,8 +3184,9 @@ settings_window::Content LookPage() {
     glow.kind = Row::Segments;
     glow.label = T(L"Icon glow");
     glow.enabled = strip && g_style == kui::kClassic;
-    glow.options = { { T(L"v1.1.5 Default"), g_iconGlowStyle == 0, [] { SetIconGlowStyle(0); } },
-                     { T(L"v1.1.0 Classic Halo"), g_iconGlowStyle == 1, [] { SetIconGlowStyle(1); } } };
+    glow.options = { { T(L"v1.1.5 Default"), g_iconGlowStyle == 0, [] { ApplyIconGlowPreset(0); } },
+                     { T(L"v1.1.0 Classic Halo"), g_iconGlowStyle == 1, [] { ApplyIconGlowPreset(1); } } };
+    glow.note = T(L"Preset: also sets taskbar size and split earbuds");
     c.left = { std::move(mode), { T(L"Style"), { style, icons, size, glow }, L"" },
                { T(L"Colours"), { Noted(SwitchRow(L"", g_brandColors, [] { SetBrandColors(!g_brandColors); }), T(L"Brand colors (Razer green, Logitech blue, ...)")),
                                   Noted(SwitchRow(L"", g_widgetBackground, [] { SetWidgetBackground(!g_widgetBackground); }, strip), T(L"Background behind taskbar text (for transparent taskbars)")) }, L"" } };

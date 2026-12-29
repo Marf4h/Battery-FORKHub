@@ -36,7 +36,7 @@ https://github.com/user-attachments/assets/ce0cbb5c-39ba-45b3-9dc9-81da56bf9dcf
 
 This fork of [krisgfx9/Wireless-Device-Battery-Monitor](https://github.com/krisgfx9/Wireless-Device-Battery-Monitor) remains licensed under the **GPL-3.0** (see [LICENSE](LICENSE)).
 
-- **Icon style:** `IconGlowStyle` under **Settings → Look** selects `0` = v1.1.5 Default or `1` = v1.1.0 Classic Halo (DWORD at `HKCU\Software\WirelessBattery`).
+- **Icon style:** `IconGlowStyle` under **Settings → Look** switches full presets live and persists to `HKCU\Software\WirelessBattery`: `0` = v1.1.5 Default (`IconGlowStyle=0`, `SmallTaskbarIcons=0`, `SplitEarbuds=1`) or `1` = v1.1.0 Classic Halo (`IconGlowStyle=1`, `SmallTaskbarIcons=1`, `SplitEarbuds=0`), while keeping the individual toggles independent.
 - **Live switching:** `kui::WindowsIcons` clears the `g_icons` cache when the icon style changes.
 - **Updates:** the upstream daily auto-update check is disabled by default.
 - **CI:** `windows-latest` builds `BatteryHub.exe` for `my-build` pushes and manual runs, uploading it as a GitHub Actions artifact.
